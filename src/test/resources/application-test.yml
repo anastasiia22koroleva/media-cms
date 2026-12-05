@@ -1,0 +1,10 @@
+app:
+  jwt:
+    secret: test-secret-for-integration-tests-0123456789
+  admin:
+    username: ""
+    password: ""
+logging:
+  level:
+    org.testcontainers: warn
+    tc: warn
