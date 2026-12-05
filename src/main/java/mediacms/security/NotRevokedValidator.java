@@ -17,9 +17,18 @@ class NotRevokedValidator implements OAuth2TokenValidator<Jwt> {
     @Override
     public OAuth2TokenValidatorResult validate(Jwt jwt) {
         if (store.isRevoked(jwt.getId())) {
-            return OAuth2TokenValidatorResult.failure(
-                    new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, "токен отозван: выполнен выход", null));
+            return failure("токен отозван: выполнен выход");
+        }
+        Number userId = jwt.getClaim(AuthUser.USER_ID_CLAIM);
+        Number version = jwt.getClaim(AuthUser.TOKEN_VERSION_CLAIM);
+        long tokenVersion = version == null ? 0 : version.longValue();
+        if (userId != null && tokenVersion != store.currentVersion(userId.longValue())) {
+            return failure("роль пользователя изменилась, нужен новый вход");
         }
         return OAuth2TokenValidatorResult.success();
+    }
+
+    private static OAuth2TokenValidatorResult failure(String description) {
+        return OAuth2TokenValidatorResult.failure(new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, description, null));
     }
 }

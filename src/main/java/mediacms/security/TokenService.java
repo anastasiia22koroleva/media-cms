@@ -18,15 +18,20 @@ public class TokenService {
 
     private final JwtEncoder encoder;
     private final JwtProperties properties;
+    private final RevokedTokenStore revokedTokens;
     private final Clock clock;
 
-    public TokenService(JwtEncoder encoder, JwtProperties properties, Clock clock) {
+    public TokenService(JwtEncoder encoder, JwtProperties properties, RevokedTokenStore revokedTokens, Clock clock) {
         this.encoder = encoder;
         this.properties = properties;
+        this.revokedTokens = revokedTokens;
         this.clock = clock;
     }
 
-    /** Токен с id пользователя и ролью; jti нужен, чтобы отозвать токен при выходе. */
+    /**
+     * Токен с id пользователя и ролью. jti нужен, чтобы отозвать токен при выходе,
+     * ver - чтобы отозвать все токены пользователя при смене роли.
+     */
     public IssuedToken issue(User user) {
         Instant now = clock.instant();
         Instant expiresAt = now.plus(properties.ttl());
@@ -38,6 +43,7 @@ public class TokenService {
                 .expiresAt(expiresAt)
                 .claim(AuthUser.USER_ID_CLAIM, user.getId())
                 .claim(AuthUser.ROLES_CLAIM, List.of(user.getRole().name()))
+                .claim(AuthUser.TOKEN_VERSION_CLAIM, revokedTokens.currentVersion(user.getId()))
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String value = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

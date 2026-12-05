@@ -3,22 +3,30 @@ package mediacms.user;
 import mediacms.common.ConflictException;
 import mediacms.common.NotFoundException;
 import mediacms.common.PageResponse;
+import mediacms.common.SortGuard;
 import mediacms.security.AuthUser;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Set;
+
 @Service
 public class UserService {
 
+    private static final Set<String> SORT_FIELDS = Set.of("id", "username", "role", "createdAt");
+
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final ApplicationEventPublisher events;
 
-    public UserService(UserRepository users, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository users, PasswordEncoder passwordEncoder, ApplicationEventPublisher events) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
+        this.events = events;
     }
 
     /** Новый пользователь всегда READER: права редактора выдаёт администратор. */
@@ -44,6 +52,7 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public PageResponse<UserResponse> list(Pageable pageable) {
+        SortGuard.allowOnly(pageable, SORT_FIELDS);
         return PageResponse.of(users.findAll(pageable).map(UserResponse::from));
     }
 
@@ -54,6 +63,7 @@ public class UserService {
         }
         User user = get(userId);
         user.changeRole(role);
+        events.publishEvent(new UserRoleChangedEvent(userId));
         return user;
     }
 

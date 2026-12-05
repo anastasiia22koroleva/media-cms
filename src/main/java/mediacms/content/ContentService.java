@@ -2,6 +2,7 @@ package mediacms.content;
 
 import mediacms.common.NotFoundException;
 import mediacms.common.PageResponse;
+import mediacms.common.SortGuard;
 import mediacms.config.CacheConfig;
 import mediacms.content.dto.ArticleRequest;
 import mediacms.content.dto.ArticleResponse;
@@ -34,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Set;
 
 /**
  * CRUD контента. Карточка по id кэшируется в Redis (@Cacheable), после изменения кэш обновляется
@@ -41,6 +43,8 @@ import java.time.Instant;
  */
 @Service
 public class ContentService {
+
+    public static final Set<String> SORT_FIELDS = Set.of("id", "title", "createdAt", "updatedAt");
 
     private final ContentRepository contents;
     private final ArticleRepository articles;
@@ -75,6 +79,7 @@ public class ContentService {
     /** Список, новые сверху; type = null - все типы вместе. */
     @Transactional(readOnly = true)
     public PageResponse<ContentSummary> list(ContentType type, Pageable pageable) {
+        SortGuard.allowOnly(pageable, SORT_FIELDS);
         Page<? extends Content> page;
         if (type == null) {
             page = contents.findAll(pageable);

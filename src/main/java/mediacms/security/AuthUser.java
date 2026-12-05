@@ -10,6 +10,7 @@ public record AuthUser(long id, String username, Role role) {
 
     public static final String USER_ID_CLAIM = "uid";
     public static final String ROLES_CLAIM = "roles";
+    public static final String TOKEN_VERSION_CLAIM = "ver";
 
     public static AuthUser from(Jwt jwt) {
         Number id = jwt.getClaim(USER_ID_CLAIM);

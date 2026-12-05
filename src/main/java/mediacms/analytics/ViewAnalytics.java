@@ -118,12 +118,24 @@ public class ViewAnalytics {
         return value == null ? 0 : Long.parseLong(value);
     }
 
+    /** Сумма ZSCORE по двенадцати корзинам, одним пакетом. */
     public long viewsLastHour(long contentId) {
         String member = Long.toString(contentId);
+        List<String> keys = lastHourKeys(ALL);
+        List<Object> scores = redis.executePipelined(new SessionCallback<Object>() {
+            @Override
+            @SuppressWarnings("unchecked")
+            public <K, V> Object execute(RedisOperations<K, V> operations) {
+                RedisOperations<String, String> ops = (RedisOperations<String, String>) operations;
+                for (String key : keys) {
+                    ops.opsForZSet().score(key, member);
+                }
+                return null;
+            }
+        });
         long sum = 0;
-        for (String key : lastHourKeys(ALL)) {
-            Double score = redis.opsForZSet().score(key, member);
-            sum += score == null ? 0 : score.longValue();
+        for (Object score : scores) {
+            sum += score == null ? 0 : ((Number) score).longValue();
         }
         return sum;
     }
