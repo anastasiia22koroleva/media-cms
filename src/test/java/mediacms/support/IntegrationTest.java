@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -101,7 +102,7 @@ public abstract class IntegrationTest {
     }
 
     protected JsonNode json(MvcResult result) throws Exception {
-        String body = result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         return body.isEmpty() ? objectMapper.nullNode() : objectMapper.readTree(body);
     }
 

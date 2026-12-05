@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -149,10 +151,26 @@ class ContentCrudApiTest extends IntegrationTest {
                 "episodes", List.of(Map.of("title", "", "durationSeconds", 10))), 400);
         assertThat(podcast.get("errors").has("episodes[0].title")).isTrue();
 
-        postJson("/api/articles", editor, "{not json", 400);
-        getJson("/api/content/abc", null, 400);
-        getJson("/api/content?type=AUDIOBOOK", null, 400);
-        getJson("/api/content?sort=password", null, 400);
+        JsonNode notJson = postJson("/api/articles", editor, "{not json", 400);
+        assertThat(notJson.get("detail").asText()).contains("JSON");
+        assertThat(getJson("/api/content/abc", null, 400).get("detail").asText())
+                .contains("«id»").contains("целое число");
+        assertThat(getJson("/api/content?type=AUDIOBOOK", null, 400).get("detail").asText())
+                .contains("ARTICLE, VIDEO, PODCAST");
+    }
+
+    @Test
+    void sortingIsLimitedToSafeFields() throws Exception {
+        createArticle(editor, "Б");
+        createArticle(editor, "А");
+        createArticle(editor, "В");
+
+        assertThat(getJson("/api/content?sort=title,asc", null, 200).get("items").findValuesAsText("title"))
+                .containsExactly("А", "Б", "В");
+        for (String sort : List.of("type", "createdBy.passwordHash", "text", "password")) {
+            JsonNode problem = getJson("/api/content?sort=" + sort, null, 400);
+            assertThat(problem.get("detail").asText()).as(sort).contains("createdAt");
+        }
     }
 
     @Test
@@ -164,12 +182,11 @@ class ContentCrudApiTest extends IntegrationTest {
 
     private static Map<String, Object> podcast(String title, String... episodes) {
         return Map.of("title", title, "audioUrl", "https://audio.example.com/p.mp3",
-                "episodes", java.util.Arrays.stream(episodes)
-                        .map(e -> Map.of("title", e, "durationSeconds", 60)).toList());
+                "episodes", Arrays.stream(episodes).map(e -> Map.of("title", e, "durationSeconds", 60)).toList());
     }
 
     private static List<String> episodeTitles(JsonNode podcast) {
-        List<String> result = new java.util.ArrayList<>();
+        List<String> result = new ArrayList<>();
         podcast.get("episodes").forEach(e -> result.add(e.get("number").asInt() + ". " + e.get("title").asText()));
         return result;
     }

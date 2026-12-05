@@ -54,11 +54,38 @@ class AccessControlApiTest extends IntegrationTest {
                 Map.of("role", "EDITOR"), 200));
         assertThat(promoted.get("role").asText()).isEqualTo("EDITOR");
 
-        // в старом токене роль прежняя, новая действует после входа
-        postJson("/api/articles", readerToken, ARTICLE, 403);
+        // токен с прежней ролью больше не принимается, с новой ролью нужно войти заново
+        postJson("/api/articles", readerToken, ARTICLE, 401);
+        getJson("/api/auth/me", readerToken, 401);
         String fresh = postJson("/api/auth/login", null, Map.of("username", "reader", "password", PASSWORD), 200)
                 .get("accessToken").asText();
         postJson("/api/articles", fresh, ARTICLE, 201);
+        getJson("/api/admin/users", admin, 200);
+    }
+
+    @Test
+    void demotedEditorLosesAccessImmediately() throws Exception {
+        String admin = tokenFor("admin", Role.ADMIN);
+        User editor = createUser("editor", Role.EDITOR);
+        String editorToken = tokens.issue(editor).value();
+        long id = createArticle(editorToken, "Статья редактора");
+
+        perform(patch("/api/admin/users/" + editor.getId() + "/role"), admin, Map.of("role", "READER"), 200);
+
+        JsonNode rejected = putJson("/api/articles/" + id, editorToken, ARTICLE, 401);
+        assertThat(rejected.get("detail").asText()).contains("Войдите заново");
+        deleteAt("/api/articles/" + id, editorToken, 401);
+    }
+
+    @Test
+    void usersListSortsOnlyBySafeFields() throws Exception {
+        String admin = tokenFor("admin", Role.ADMIN);
+        createUser("bob", Role.READER);
+
+        assertThat(getJson("/api/admin/users?sort=username,desc", admin, 200).get("items").findValuesAsText("username"))
+                .containsExactly("bob", "admin");
+        JsonNode problem = getJson("/api/admin/users?sort=passwordHash", admin, 400);
+        assertThat(problem.get("detail").asText()).contains("username");
     }
 
     @Test

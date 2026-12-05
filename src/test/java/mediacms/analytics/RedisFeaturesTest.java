@@ -65,7 +65,10 @@ class RedisFeaturesTest extends IntegrationTest {
                 .containsExactly("Видео");
         assertThat(getJson("/api/content/popular?period=ALL_TIME", null, 200).findValuesAsText("title"))
                 .containsExactly("Статья", "Видео", "Подкаст");
-        getJson("/api/content/popular?limit=51", null, 400);
+        JsonNode tooMany = getJson("/api/content/popular?limit=51", null, 400);
+        assertThat(tooMany.get("errors").get("limit").asText()).isEqualTo("не больше 50");
+        assertThat(getJson("/api/content/popular?period=WEEK", null, 400).get("detail").asText())
+                .contains("LAST_HOUR, ALL_TIME");
     }
 
     @Test
