@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Сборка, тесты, покрытие
+    runs-on: ubuntu-latest
+    env:
+      LANG: C.UTF-8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Java version
+        run: |
+          java -version
+          ./gradlew --version
+
+      # тесты поднимают Postgres и Redis через Testcontainers; падение покрытия ниже 80 % роняет сборку
+      - name: Build & test
+        run: ./gradlew clean build --no-daemon
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          report=build/reports/jacoco/test/jacocoTestReport.csv
+          if [ ! -f "$report" ]; then
+            echo "Отчёта о покрытии нет: тесты не дошли до конца"
+            exit 0
+          fi
+          python3 - "$report" <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import csv, sys
+          rows = list(csv.DictReader(open(sys.argv[1])))
+          def total(kind):
+              missed = sum(int(r[kind + "_MISSED"]) for r in rows)
+              covered = sum(int(r[kind + "_COVERED"]) for r in rows)
+              return 100 * covered / (missed + covered)
+          print("### Покрытие тестами")
+          print("")
+          print("| строки | ветвления | инструкции |")
+          print("|---|---|---|")
+          print(f"| {total('LINE'):.1f} % | {total('BRANCH'):.1f} % | {total('INSTRUCTION'):.1f} % |")
+          EOF
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-and-coverage-reports
+          path: |
+            build/reports/tests/test/
+            build/reports/jacoco/test/html/
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: media-cms-jar
+          path: build/libs/media-cms.jar
+          if-no-files-found: error
+
+  compose:
+    name: Docker Compose и сценарий использования
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      LANG: C.UTF-8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Start stack
+        run: |
+          cp .env.example .env
+          docker compose up -d --build
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:8080/actuator/health | grep -q UP; then
+              echo "Приложение готово"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs app
+          exit 1
+
+      - name: Demo scenario
+        run: bash demo/demo.sh
+
+      - name: Logs
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop stack
+        if: always()
+        run: docker compose down --volumes
