@@ -1,0 +1,1131 @@
+openapi: 3.1.0
+info:
+  title: Media CMS API
+  description: |-
+    Бэкенд CMS мультиформатного медиапортала: статьи, видео и подкасты.
+
+    Чтение контента открыто всем. Создавать контент могут EDITOR и ADMIN, менять и удалять EDITOR - только свой, ADMIN - любой. Токен выдаёт POST /api/auth/login, его нужно передать кнопкой Authorize.
+
+    Просмотры, топ популярного и кэш карточек хранятся в Redis.
+  version: "1.0"
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+tags:
+- name: Администрирование
+  description: Только для ADMIN
+- name: Контент
+  description: Все типы контента вместе
+- name: Рекомендации и аналитика
+  description: Данные из Redis
+- name: Аутентификация
+  description: "Регистрация, вход и выход"
+paths:
+  /api/videos/{id}:
+    get:
+      tags:
+      - Видео
+      summary: Видео по id
+      description: Засчитывает просмотр
+      operationId: getVideo
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VideoResponse"
+    put:
+      tags:
+      - Видео
+      summary: Изменить видео
+      description: "EDITOR - только свой контент, ADMIN - любой"
+      operationId: updateVideo
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VideoResponse"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Видео
+      summary: Удалить видео
+      description: "EDITOR - только свой контент, ADMIN - любой"
+      operationId: deleteVideo
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+      security:
+      - bearerAuth: []
+  /api/podcasts/{id}:
+    get:
+      tags:
+      - Подкасты
+      summary: Подкаст по id
+      description: Засчитывает просмотр
+      operationId: getPodcast
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PodcastResponse"
+    put:
+      tags:
+      - Подкасты
+      summary: Изменить подкаст
+      description: "EDITOR - только свой контент, ADMIN - любой"
+      operationId: updatePodcast
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PodcastRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PodcastResponse"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Подкасты
+      summary: Удалить подкаст
+      description: "EDITOR - только свой контент, ADMIN - любой"
+      operationId: deletePodcast
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+      security:
+      - bearerAuth: []
+  /api/articles/{id}:
+    get:
+      tags:
+      - Статьи
+      summary: Статья по id
+      description: Засчитывает просмотр
+      operationId: getArticle
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ArticleResponse"
+    put:
+      tags:
+      - Статьи
+      summary: Изменить статью
+      description: "EDITOR - только свой контент, ADMIN - любой"
+      operationId: updateArticle
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArticleRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ArticleResponse"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Статьи
+      summary: Удалить статью
+      description: "EDITOR - только свой контент, ADMIN - любой"
+      operationId: deleteArticle
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+      security:
+      - bearerAuth: []
+  /api/videos:
+    get:
+      tags:
+      - Видео
+      summary: Список видео
+      description: Новые сверху
+      operationId: listVideos
+      parameters:
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          default:
+          - "createdAt,DESC"
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseContentSummary"
+    post:
+      tags:
+      - Видео
+      summary: Добавить видео
+      description: Роль EDITOR или ADMIN
+      operationId: createVideo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VideoResponse"
+      security:
+      - bearerAuth: []
+  /api/podcasts:
+    get:
+      tags:
+      - Подкасты
+      summary: Список подкастов
+      description: Новые сверху
+      operationId: listPodcasts
+      parameters:
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          default:
+          - "createdAt,DESC"
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseContentSummary"
+    post:
+      tags:
+      - Подкасты
+      summary: Создать подкаст
+      description: Роль EDITOR или ADMIN
+      operationId: createPodcast
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PodcastRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PodcastResponse"
+      security:
+      - bearerAuth: []
+  /api/auth/register:
+    post:
+      tags:
+      - Аутентификация
+      summary: Регистрация
+      description: Новый пользователь получает роль READER
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+  /api/auth/logout:
+    post:
+      tags:
+      - Аутентификация
+      summary: Выход
+      description: Отзывает текущий токен до конца его срока действия
+      operationId: logout
+      responses:
+        "200":
+          description: OK
+      security:
+      - bearerAuth: []
+  /api/auth/login:
+    post:
+      tags:
+      - Аутентификация
+      summary: Вход
+      description: "Возвращает JWT для заголовка Authorization: Bearer <token>"
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+  /api/articles:
+    get:
+      tags:
+      - Статьи
+      summary: Список статей
+      description: Новые сверху
+      operationId: listArticles
+      parameters:
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          default:
+          - "createdAt,DESC"
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseContentSummary"
+    post:
+      tags:
+      - Статьи
+      summary: Создать статью
+      description: Роль EDITOR или ADMIN
+      operationId: createArticle
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArticleRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ArticleResponse"
+      security:
+      - bearerAuth: []
+  /api/admin/users/{id}/role:
+    patch:
+      tags:
+      - Администрирование
+      summary: Изменить роль пользователя
+      description: "Новая роль действует со следующего входа: в уже выданном токен\
+        е остаётся прежняя"
+      operationId: changeUserRole
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeRoleRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+      security:
+      - bearerAuth: []
+  /api/content:
+    get:
+      tags:
+      - Контент
+      summary: Лента контента
+      description: Новые сверху; type - фильтр по типу
+      operationId: listContent
+      parameters:
+      - name: type
+        in: query
+        description: "ARTICLE, VIDEO или PODCAST"
+        required: false
+        schema:
+          type: string
+          enum:
+          - ARTICLE
+          - VIDEO
+          - PODCAST
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          default:
+          - "createdAt,DESC"
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseContentSummary"
+  /api/content/{id}:
+    get:
+      tags:
+      - Контент
+      summary: Карточка контента любого типа
+      description: Засчитывает просмотр
+      operationId: getContent
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ContentResponse"
+    delete:
+      tags:
+      - Контент
+      summary: Удалить контент любого типа
+      description: "EDITOR - только свой, ADMIN - любой"
+      operationId: deleteContent
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+      security:
+      - bearerAuth: []
+  /api/content/{id}/stats:
+    get:
+      tags:
+      - Рекомендации и аналитика
+      summary: Просмотры карточки
+      description: Всего (счётчик INCR) и за последний час
+      operationId: contentStats
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ContentStats"
+  /api/content/popular:
+    get:
+      tags:
+      - Рекомендации и аналитика
+      summary: Топ популярного
+      description: Самый просматриваемый контент за последний час или за всё время
+        (Redis Sorted Set)
+      operationId: popularContent
+      parameters:
+      - name: period
+        in: query
+        description: LAST_HOUR или ALL_TIME
+        required: false
+        schema:
+          type: string
+          default: LAST_HOUR
+          enum:
+          - LAST_HOUR
+          - ALL_TIME
+      - name: type
+        in: query
+        description: "ARTICLE, VIDEO или PODCAST; без параметра - все типы"
+        required: false
+        schema:
+          type: string
+          enum:
+          - ARTICLE
+          - VIDEO
+          - PODCAST
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+          maximum: 50
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PopularContent"
+  /api/auth/me:
+    get:
+      tags:
+      - Аутентификация
+      summary: Текущий пользователь
+      operationId: currentUser
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+      security:
+      - bearerAuth: []
+  /api/analytics/views/daily:
+    get:
+      tags:
+      - Рекомендации и аналитика
+      summary: Просмотры по дням
+      description: "Весь контент, от сегодня назад. Роль EDITOR или ADMIN"
+      operationId: dailyViews
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 7
+          maximum: 90
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyViews"
+      security:
+      - bearerAuth: []
+  /api/admin/users:
+    get:
+      tags:
+      - Администрирование
+      summary: Список пользователей
+      operationId: listUsers
+      parameters:
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          default:
+          - "id,ASC"
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseUserResponse"
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    VideoRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Обзор студии
+          maxLength: 200
+          minLength: 0
+        url:
+          type: string
+          example: https://video.example.com/studio.mp4
+          maxLength: 500
+          minLength: 0
+        durationSeconds:
+          type: integer
+          format: int32
+          description: Длительность в секундах
+          example: 754
+          maximum: 86400
+      required:
+      - durationSeconds
+      - title
+      - url
+    VideoResponse:
+      allOf:
+      - $ref: "#/components/schemas/ContentResponse"
+      - type: object
+        properties:
+          id:
+            type: integer
+            format: int64
+          type:
+            type: string
+            enum:
+            - ARTICLE
+            - VIDEO
+            - PODCAST
+          title:
+            type: string
+          url:
+            type: string
+          durationSeconds:
+            type: integer
+            format: int32
+          createdBy:
+            type: string
+          createdAt:
+            type: string
+            format: date-time
+          updatedAt:
+            type: string
+            format: date-time
+    EpisodeRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Выпуск 1. Знакомство
+          maxLength: 200
+          minLength: 0
+        durationSeconds:
+          type: integer
+          format: int32
+          description: Длительность в секундах
+          example: 1830
+          maximum: 86400
+      required:
+      - durationSeconds
+      - title
+    PodcastRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Разговоры о медиа
+          maxLength: 200
+          minLength: 0
+        audioUrl:
+          type: string
+          example: https://audio.example.com/media-talks.mp3
+          maxLength: 500
+          minLength: 0
+        episodes:
+          type: array
+          description: "Эпизоды по порядку: номер назначается по позиции в списке\
+            . При обновлении список заменяется целиком"
+          items:
+            $ref: "#/components/schemas/EpisodeRequest"
+          maxItems: 500
+          minItems: 0
+      required:
+      - audioUrl
+      - title
+    EpisodeResponse:
+      type: object
+      properties:
+        number:
+          type: integer
+          format: int32
+        title:
+          type: string
+        durationSeconds:
+          type: integer
+          format: int32
+    PodcastResponse:
+      allOf:
+      - $ref: "#/components/schemas/ContentResponse"
+      - type: object
+        properties:
+          id:
+            type: integer
+            format: int64
+          type:
+            type: string
+            enum:
+            - ARTICLE
+            - VIDEO
+            - PODCAST
+          title:
+            type: string
+          audioUrl:
+            type: string
+          episodes:
+            type: array
+            items:
+              $ref: "#/components/schemas/EpisodeResponse"
+          createdBy:
+            type: string
+          createdAt:
+            type: string
+            format: date-time
+          updatedAt:
+            type: string
+            format: date-time
+    ArticleRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Как устроен звук в подкастах
+          maxLength: 200
+          minLength: 0
+        text:
+          type: string
+          example: Текст статьи...
+          maxLength: 100000
+          minLength: 0
+        author:
+          type: string
+          description: "Автор статьи; если не указан - пользователь, который её со\
+            здаёт"
+          example: Анна Иванова
+          maxLength: 100
+          minLength: 0
+        publishedAt:
+          type: string
+          format: date-time
+          description: Дата публикации; если не указана - момент создания
+          example: 2026-12-01T09:00:00Z
+      required:
+      - text
+      - title
+    ArticleResponse:
+      allOf:
+      - $ref: "#/components/schemas/ContentResponse"
+      - type: object
+        properties:
+          id:
+            type: integer
+            format: int64
+          type:
+            type: string
+            enum:
+            - ARTICLE
+            - VIDEO
+            - PODCAST
+          title:
+            type: string
+          text:
+            type: string
+          author:
+            type: string
+          publishedAt:
+            type: string
+            format: date-time
+          createdBy:
+            type: string
+          createdAt:
+            type: string
+            format: date-time
+          updatedAt:
+            type: string
+            format: date-time
+    RegisterRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          example: anna
+          minLength: 1
+          pattern: "[A-Za-z0-9_.-]{3,32}"
+        password:
+          type: string
+          example: secret-pass-1
+          maxLength: 2147483647
+          minLength: 8
+      required:
+      - password
+      - username
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        role:
+          type: string
+          enum:
+          - READER
+          - EDITOR
+          - ADMIN
+        createdAt:
+          type: string
+          format: date-time
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          example: anna
+          minLength: 1
+        password:
+          type: string
+          example: secret-pass-1
+          minLength: 1
+      required:
+      - password
+      - username
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+        role:
+          type: string
+          enum:
+          - READER
+          - EDITOR
+          - ADMIN
+    ChangeRoleRequest:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - READER
+          - EDITOR
+          - ADMIN
+          example: EDITOR
+      required:
+      - role
+    ContentSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        type:
+          type: string
+          enum:
+          - ARTICLE
+          - VIDEO
+          - PODCAST
+        title:
+          type: string
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    PageResponseContentSummary:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentSummary"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    ContentResponse:
+      discriminator:
+        propertyName: type
+        mapping:
+          ARTICLE: "#/components/schemas/ArticleResponse"
+          VIDEO: "#/components/schemas/VideoResponse"
+          PODCAST: "#/components/schemas/PodcastResponse"
+      oneOf:
+      - $ref: "#/components/schemas/ArticleResponse"
+      - $ref: "#/components/schemas/VideoResponse"
+      - $ref: "#/components/schemas/PodcastResponse"
+      properties:
+        type:
+          type: string
+      required:
+      - type
+    ContentStats:
+      type: object
+      properties:
+        contentId:
+          type: integer
+          format: int64
+        totalViews:
+          type: integer
+          format: int64
+        viewsLastHour:
+          type: integer
+          format: int64
+    PopularContent:
+      type: object
+      properties:
+        rank:
+          type: integer
+          format: int32
+        id:
+          type: integer
+          format: int64
+        type:
+          type: string
+          enum:
+          - ARTICLE
+          - VIDEO
+          - PODCAST
+        title:
+          type: string
+        createdBy:
+          type: string
+        views:
+          type: integer
+          format: int64
+    DailyViews:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        views:
+          type: integer
+          format: int64
+    PageResponseUserResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
