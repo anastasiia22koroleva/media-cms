@@ -1,5 +1,8 @@
 package mediacms.content.web;
 
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.HttpStatus;
+import mediacms.config.ApiErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -45,7 +48,8 @@ public class VideoController {
     }
 
     @GetMapping
-    @Operation(operationId = "listVideos", summary = "Список видео", description = "Новые сверху")
+    @Operation(operationId = "listVideos", summary = "Список видео", description = "Новые сверху; sort: createdAt, updatedAt, title, id")
+    @ApiErrors({400})
     public PageResponse<ContentSummary> list(
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
@@ -54,12 +58,15 @@ public class VideoController {
 
     @GetMapping("/{id}")
     @Operation(operationId = "getVideo", summary = "Видео по id", description = "Засчитывает просмотр")
+    @ApiErrors({404})
     public VideoResponse get(@PathVariable long id) {
         return reader.read(id, VideoResponse.class);
     }
 
     @PostMapping
     @Operation(operationId = "createVideo", summary = "Добавить видео", description = "Роль EDITOR или ADMIN")
+    @ResponseStatus(HttpStatus.CREATED)
+    @ApiErrors({400, 401, 403})
     @SecurityRequirement(name = OpenApiConfig.BEARER)
     public ResponseEntity<VideoResponse> create(@Valid @RequestBody VideoRequest request,
                                                @AuthenticationPrincipal Jwt jwt) {
@@ -69,6 +76,7 @@ public class VideoController {
 
     @PutMapping("/{id}")
     @Operation(operationId = "updateVideo", summary = "Изменить видео", description = "EDITOR - только свой контент, ADMIN - любой")
+    @ApiErrors({400, 401, 403, 404})
     @SecurityRequirement(name = OpenApiConfig.BEARER)
     public VideoResponse update(@PathVariable long id, @Valid @RequestBody VideoRequest request,
                                @AuthenticationPrincipal Jwt jwt) {
@@ -77,9 +85,10 @@ public class VideoController {
 
     @DeleteMapping("/{id}")
     @Operation(operationId = "deleteVideo", summary = "Удалить видео", description = "EDITOR - только свой контент, ADMIN - любой")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiErrors({401, 403, 404})
     @SecurityRequirement(name = OpenApiConfig.BEARER)
-    public ResponseEntity<Void> delete(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+    public void delete(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
         contentService.delete(id, ContentType.VIDEO, AuthUser.from(jwt));
-        return ResponseEntity.noContent().build();
     }
 }

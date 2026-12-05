@@ -6,7 +6,7 @@ info:
 
     Чтение контента открыто всем. Создавать контент могут EDITOR и ADMIN, менять и удалять EDITOR - только свой, ADMIN - любой. Токен выдаёт POST /api/auth/login, его нужно передать кнопкой Authorize.
 
-    Просмотры, топ популярного и кэш карточек хранятся в Redis.
+    Просмотры, топ популярного и кэш карточек хранятся в Redis. Ошибки возвращаются в формате RFC 9457 (application/problem+json).
   version: "1.0"
 servers:
 - url: http://localhost:8080
@@ -42,6 +42,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/VideoResponse"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
     put:
       tags:
       - Видео
@@ -68,6 +74,30 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/VideoResponse"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
     delete:
@@ -84,8 +114,26 @@ paths:
           type: integer
           format: int64
       responses:
-        "200":
-          description: OK
+        "204":
+          description: No Content
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /api/podcasts/{id}:
@@ -109,6 +157,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PodcastResponse"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
     put:
       tags:
       - Подкасты
@@ -135,6 +189,30 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PodcastResponse"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
     delete:
@@ -151,8 +229,26 @@ paths:
           type: integer
           format: int64
       responses:
-        "200":
-          description: OK
+        "204":
+          description: No Content
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /api/articles/{id}:
@@ -176,6 +272,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ArticleResponse"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
     put:
       tags:
       - Статьи
@@ -202,6 +304,30 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ArticleResponse"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
     delete:
@@ -218,8 +344,26 @@ paths:
           type: integer
           format: int64
       responses:
-        "200":
-          description: OK
+        "204":
+          description: No Content
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /api/videos:
@@ -227,7 +371,7 @@ paths:
       tags:
       - Видео
       summary: Список видео
-      description: Новые сверху
+      description: "Новые сверху; sort: createdAt, updatedAt, title, id"
       operationId: listVideos
       parameters:
       - name: page
@@ -264,6 +408,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PageResponseContentSummary"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
     post:
       tags:
       - Видео
@@ -277,12 +427,30 @@ paths:
               $ref: "#/components/schemas/VideoRequest"
         required: true
       responses:
-        "200":
-          description: OK
+        "201":
+          description: Created
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/VideoResponse"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /api/podcasts:
@@ -290,7 +458,7 @@ paths:
       tags:
       - Подкасты
       summary: Список подкастов
-      description: Новые сверху
+      description: "Новые сверху; sort: createdAt, updatedAt, title, id"
       operationId: listPodcasts
       parameters:
       - name: page
@@ -327,6 +495,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PageResponseContentSummary"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
     post:
       tags:
       - Подкасты
@@ -340,12 +514,30 @@ paths:
               $ref: "#/components/schemas/PodcastRequest"
         required: true
       responses:
-        "200":
-          description: OK
+        "201":
+          description: Created
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PodcastResponse"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /api/auth/register:
@@ -362,12 +554,24 @@ paths:
               $ref: "#/components/schemas/RegisterRequest"
         required: true
       responses:
-        "200":
-          description: OK
+        "201":
+          description: Created
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/UserResponse"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Конфликт с текущим состоянием
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
   /api/auth/logout:
     post:
       tags:
@@ -376,8 +580,14 @@ paths:
       description: Отзывает текущий токен до конца его срока действия
       operationId: logout
       responses:
-        "200":
-          description: OK
+        "204":
+          description: No Content
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /api/auth/login:
@@ -400,12 +610,24 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/TokenResponse"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
   /api/articles:
     get:
       tags:
       - Статьи
       summary: Список статей
-      description: Новые сверху
+      description: "Новые сверху; sort: createdAt, updatedAt, title, id"
       operationId: listArticles
       parameters:
       - name: page
@@ -442,6 +664,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PageResponseContentSummary"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
     post:
       tags:
       - Статьи
@@ -455,12 +683,30 @@ paths:
               $ref: "#/components/schemas/ArticleRequest"
         required: true
       responses:
-        "200":
-          description: OK
+        "201":
+          description: Created
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ArticleResponse"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /api/admin/users/{id}/role:
@@ -468,8 +714,8 @@ paths:
       tags:
       - Администрирование
       summary: Изменить роль пользователя
-      description: "Новая роль действует со следующего входа: в уже выданном токен\
-        е остаётся прежняя"
+      description: "Все выданные пользователю токены сразу перестают действовать:\
+        \ с новой ролью нужно войти заново. Себе роль менять нельзя"
       operationId: changeUserRole
       parameters:
       - name: id
@@ -491,6 +737,36 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/UserResponse"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Конфликт с текущим состоянием
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /api/content:
@@ -498,7 +774,8 @@ paths:
       tags:
       - Контент
       summary: Лента контента
-      description: Новые сверху; type - фильтр по типу
+      description: "Новые сверху; type - фильтр по типу; sort: createdAt, updatedAt,\
+        \ title, id"
       operationId: listContent
       parameters:
       - name: type
@@ -545,6 +822,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PageResponseContentSummary"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
   /api/content/{id}:
     get:
       tags:
@@ -566,6 +849,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ContentResponse"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
     delete:
       tags:
       - Контент
@@ -580,8 +869,26 @@ paths:
           type: integer
           format: int64
       responses:
-        "200":
-          description: OK
+        "204":
+          description: No Content
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /api/content/{id}/stats:
@@ -605,6 +912,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ContentStats"
+        "404":
+          description: Не найдено
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
   /api/content/popular:
     get:
       tags:
@@ -652,6 +965,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/PopularContent"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
   /api/auth/me:
     get:
       tags:
@@ -665,6 +984,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /api/analytics/views/daily:
@@ -693,6 +1018,24 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/DailyViews"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
   /api/admin/users:
@@ -700,6 +1043,7 @@ paths:
       tags:
       - Администрирование
       summary: Список пользователей
+      description: "sort: id, username, role, createdAt"
       operationId: listUsers
       parameters:
       - name: page
@@ -736,6 +1080,24 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PageResponseUserResponse"
+        "400":
+          description: "Неверный запрос: в errors - ошибки по полям или параметрам"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Нет токена или он недействителен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       security:
       - bearerAuth: []
 components:
@@ -889,15 +1251,16 @@ components:
           minLength: 0
         author:
           type: string
-          description: "Автор статьи; если не указан - пользователь, который её со\
-            здаёт"
+          description: "Автор статьи. Не указан: при создании - имя создателя, при\
+            \ изменении - прежний автор"
           example: Анна Иванова
           maxLength: 100
           minLength: 0
         publishedAt:
           type: string
           format: date-time
-          description: Дата публикации; если не указана - момент создания
+          description: "Дата публикации. Не указана: при создании - текущий момент\
+            , при изменении - прежняя дата"
           example: 2026-12-01T09:00:00Z
       required:
       - text
@@ -1124,6 +1487,31 @@ components:
         totalPages:
           type: integer
           format: int32
+    ProblemDetail:
+      type: object
+      description: Ошибка в формате RFC 9457
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Not Found
+        status:
+          type: integer
+          format: int32
+          example: 404
+        detail:
+          type: string
+          example: Контент 42 не найден
+        instance:
+          type: string
+          example: /api/content/42
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Только для 400: поле или параметр -> что не так"
   securitySchemes:
     bearerAuth:
       type: http

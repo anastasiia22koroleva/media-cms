@@ -1,5 +1,7 @@
 package mediacms.auth;
 
+import org.springframework.web.bind.annotation.ResponseStatus;
+import mediacms.config.ApiErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -9,7 +11,6 @@ import mediacms.security.AuthUser;
 import mediacms.user.UserResponse;
 import mediacms.user.UserService;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,27 +34,31 @@ public class AuthController {
 
     @PostMapping("/register")
     @Operation(operationId = "register", summary = "Регистрация", description = "Новый пользователь получает роль READER")
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
-        UserResponse user = UserResponse.from(users.register(request.username(), request.password()));
-        return ResponseEntity.status(HttpStatus.CREATED).body(user);
+    @ResponseStatus(HttpStatus.CREATED)
+    @ApiErrors({400, 409})
+    public UserResponse register(@Valid @RequestBody RegisterRequest request) {
+        return UserResponse.from(users.register(request.username(), request.password()));
     }
 
     @PostMapping("/login")
     @Operation(operationId = "login", summary = "Вход", description = "Возвращает JWT для заголовка Authorization: Bearer <token>")
+    @ApiErrors({400, 401})
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {
         return auth.login(request.username(), request.password());
     }
 
     @PostMapping("/logout")
     @Operation(operationId = "logout", summary = "Выход", description = "Отзывает текущий токен до конца его срока действия")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiErrors({401})
     @SecurityRequirement(name = OpenApiConfig.BEARER)
-    public ResponseEntity<Void> logout(@AuthenticationPrincipal Jwt jwt) {
+    public void logout(@AuthenticationPrincipal Jwt jwt) {
         auth.logout(jwt);
-        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")
     @Operation(operationId = "currentUser", summary = "Текущий пользователь")
+    @ApiErrors({401})
     @SecurityRequirement(name = OpenApiConfig.BEARER)
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
         return UserResponse.from(users.get(AuthUser.from(jwt).id()));

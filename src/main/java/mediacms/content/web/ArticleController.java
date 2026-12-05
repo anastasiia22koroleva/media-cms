@@ -1,5 +1,8 @@
 package mediacms.content.web;
 
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.HttpStatus;
+import mediacms.config.ApiErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -45,7 +48,8 @@ public class ArticleController {
     }
 
     @GetMapping
-    @Operation(operationId = "listArticles", summary = "Список статей", description = "Новые сверху")
+    @Operation(operationId = "listArticles", summary = "Список статей", description = "Новые сверху; sort: createdAt, updatedAt, title, id")
+    @ApiErrors({400})
     public PageResponse<ContentSummary> list(
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
@@ -54,12 +58,15 @@ public class ArticleController {
 
     @GetMapping("/{id}")
     @Operation(operationId = "getArticle", summary = "Статья по id", description = "Засчитывает просмотр")
+    @ApiErrors({404})
     public ArticleResponse get(@PathVariable long id) {
         return reader.read(id, ArticleResponse.class);
     }
 
     @PostMapping
     @Operation(operationId = "createArticle", summary = "Создать статью", description = "Роль EDITOR или ADMIN")
+    @ResponseStatus(HttpStatus.CREATED)
+    @ApiErrors({400, 401, 403})
     @SecurityRequirement(name = OpenApiConfig.BEARER)
     public ResponseEntity<ArticleResponse> create(@Valid @RequestBody ArticleRequest request,
                                                @AuthenticationPrincipal Jwt jwt) {
@@ -69,6 +76,7 @@ public class ArticleController {
 
     @PutMapping("/{id}")
     @Operation(operationId = "updateArticle", summary = "Изменить статью", description = "EDITOR - только свой контент, ADMIN - любой")
+    @ApiErrors({400, 401, 403, 404})
     @SecurityRequirement(name = OpenApiConfig.BEARER)
     public ArticleResponse update(@PathVariable long id, @Valid @RequestBody ArticleRequest request,
                                @AuthenticationPrincipal Jwt jwt) {
@@ -77,9 +85,10 @@ public class ArticleController {
 
     @DeleteMapping("/{id}")
     @Operation(operationId = "deleteArticle", summary = "Удалить статью", description = "EDITOR - только свой контент, ADMIN - любой")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiErrors({401, 403, 404})
     @SecurityRequirement(name = OpenApiConfig.BEARER)
-    public ResponseEntity<Void> delete(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+    public void delete(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
         contentService.delete(id, ContentType.ARTICLE, AuthUser.from(jwt));
-        return ResponseEntity.noContent().build();
     }
 }

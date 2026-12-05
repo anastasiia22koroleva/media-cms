@@ -1,5 +1,6 @@
 package mediacms.user;
 
+import mediacms.config.ApiErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,14 +33,16 @@ public class AdminUserController {
     }
 
     @GetMapping
-    @Operation(operationId = "listUsers", summary = "Список пользователей")
+    @Operation(operationId = "listUsers", summary = "Список пользователей", description = "sort: id, username, role, createdAt")
+    @ApiErrors({400, 401, 403})
     public PageResponse<UserResponse> list(@ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
         return users.list(pageable);
     }
 
     @PatchMapping("/{id}/role")
     @Operation(operationId = "changeUserRole", summary = "Изменить роль пользователя",
-            description = "Новая роль действует со следующего входа: в уже выданном токене остаётся прежняя")
+            description = "Все выданные пользователю токены сразу перестают действовать: с новой ролью нужно войти заново. Себе роль менять нельзя")
+    @ApiErrors({400, 401, 403, 404, 409})
     public UserResponse changeRole(@PathVariable long id, @Valid @RequestBody ChangeRoleRequest request,
                                    @AuthenticationPrincipal Jwt jwt) {
         return UserResponse.from(users.changeRole(id, request.role(), AuthUser.from(jwt)));
